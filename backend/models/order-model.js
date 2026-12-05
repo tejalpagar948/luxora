@@ -60,6 +60,28 @@ const orderSchema = mongoose.Schema({
         default: 'Pending',
         required: true
     },
+    razorpayOrderId: {
+        type: String,
+        default: null
+    },
+    razorpayPaymentId: {
+        type: String,
+        default: null
+    },
+    razorpaySignature: {
+        type: String,
+        default: null
+    },
+    // What Razorpay actually captured, in the currency's smallest unit (e.g. cents for USD).
+    // totalAmount stays the USD subtotal + shipping; this includes tax.
+    paymentAmount: {
+        type: Number,
+        default: null
+    },
+    paymentCurrency: {
+        type: String,
+        default: null
+    },
     shippingAddress: {
         fullName: { type: String, required: true },
         phone: { type: String, required: true },

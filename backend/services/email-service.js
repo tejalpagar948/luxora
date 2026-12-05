@@ -13,7 +13,7 @@ const sendOrderConfirmationEmail = async (order, customerEmail) => {
 
       <p>Your order has been successfully placed.</p>
       <p><strong>Order ID:</strong> ${order._id}</p>
-      <p><strong>Total Amount:</strong> ₹${order.totalAmount}</p>
+      <p><strong>Total Amount:</strong> $${Number(order.totalAmount).toFixed(2)} USD</p>
       <p><strong>Payment Method:</strong> ${order.paymentMethod}</p>
       ${order.shippingAddress ? `
         <h3>Shipping Address</h3>
@@ -53,7 +53,7 @@ const sendOrderShippedEmail = async (order, customerEmail) => {
       <p>Good news! Your LUXORA order is on its way.</p>
 
       <p><strong>Order ID:</strong> ${order._id}</p>
-      <p><strong>Total Amount:</strong> ₹${order.totalAmount}</p>
+      <p><strong>Total Amount:</strong> $${Number(order.totalAmount).toFixed(2)} USD</p>
 
       <p>Your order has been handed over for delivery.</p>
 
@@ -75,7 +75,7 @@ const sendOrderDeliveredEmail = async (order, customerEmail) => {
       <p>Your LUXORA order has been successfully delivered.</p>
 
       <p><strong>Order ID:</strong> ${order._id}</p>
-      <p><strong>Total Amount:</strong> ₹${order.totalAmount}</p>
+      <p><strong>Total Amount:</strong> $${Number(order.totalAmount).toFixed(2)} USD</p>
 
       <p>We hope you enjoy your purchase!</p>
 
@@ -97,7 +97,7 @@ const sendOrderCancelledEmail = async (order, customerEmail) => {
       <p>Your LUXORA order has been cancelled.</p>
 
       <p><strong>Order ID:</strong> ${order._id}</p>
-      <p><strong>Total Amount:</strong> ₹${order.totalAmount}</p>
+      <p><strong>Total Amount:</strong> $${Number(order.totalAmount).toFixed(2)} USD</p>
 
       <p>If you did not request this cancellation, please contact our support team.</p>
 

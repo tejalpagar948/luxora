@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Container } from './Container';
 import { useAuth } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCart';
+import { CurrencySelector } from '../ui/CurrencySelector';
 
 export const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -109,7 +110,9 @@ export const Header: React.FC = () => {
         </div>
 
         {/* Action Elements */}
-        <div className="flex items-center space-x-5 md:space-x-6 font-body text-label-caps">
+        <div className="flex items-center space-x-4 md:space-x-5 font-body text-label-caps">
+          {/* Currency Selector (Country / Currency Switcher) */}
+          <CurrencySelector variant="header" />
 
           {/* Shopping Cart Icon (visible only to non-admins) */}
           {!user?.isAdmin && isAuthenticated && (
@@ -210,6 +213,9 @@ export const Header: React.FC = () => {
                 </Link>
               );
             })}
+
+            {/* Mobile Country / Currency Switcher */}
+            <CurrencySelector variant="mobile" />
           </div>
         )}
 

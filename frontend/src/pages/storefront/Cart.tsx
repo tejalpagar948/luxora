@@ -3,6 +3,7 @@ import { Container } from '../../components/layout/Container';
 import { Button } from '../../components/ui/Button';
 import { Link } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
+import { useCurrency } from '../../hooks/useCurrency';
 import { PaymentModal } from '../../components/ui/PaymentModal';
 import { toast } from 'react-hot-toast';
 import { checkoutCart } from '../../../services/cartService';
@@ -32,19 +33,23 @@ const SHIPPING_FLAT = 50;
 
 export const Cart: React.FC = () => {
   const { cart, increaseQuantity, decreaseQuantity, removeProduct, fetchCart } = useCart();
+  const { formatPrice } = useCurrency();
   const [cartItems, setCartItems] = useState<CartLine[]>([]);
   const [loading] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [isPaymentOpen, setIsPaymentOpen] = useState<boolean>(false);
 
-  const handlePaymentSuccess = async (paymentMethod: string, shippingAddress: any) => {
+  const handlePaymentSuccess = async (paymentMethod: string, shippingAddress: any, paymentDetails?: any) => {
     try {
       await checkoutCart({
         items: selectedItems,
         totalAmount: total,
         paymentMethod,
         shippingAddress,
+        razorpayOrderId: paymentDetails?.razorpayOrderId,
+        razorpayPaymentId: paymentDetails?.razorpayPaymentId,
+        razorpaySignature: paymentDetails?.razorpaySignature,
       });
       await fetchCart();
       toast.success('Payment received! Your order is being processed.', {
@@ -279,13 +284,11 @@ export const Cart: React.FC = () => {
                     <span className="text-xs text-neutral-400 block sm:hidden">Price</span>
                     <div className="flex flex-col items-end">
                       <span className="text-base font-semibold text-primary">
-                        ${(item.product.price * item.quantity).toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                        })}
+                        {formatPrice(item.product.price * item.quantity)}
                       </span>
                       {item.quantity > 1 && (
                         <span className="text-xs text-neutral-400 mt-0.5">
-                          (${item.product.price} each)
+                          ({formatPrice(item.product.price)} each)
                         </span>
                       )}
                     </div>
@@ -310,7 +313,7 @@ export const Cart: React.FC = () => {
                     <div className="mb-6 bg-background rounded-lg p-4 text-xs text-neutral-500 border border-border-light shadow-sm">
                       <div className="flex justify-between mb-1.5 font-medium">
                         <span>Free Shipping Progress</span>
-                        <span>Add <span className="font-semibold text-accent">${amountToFreeShip.toFixed(2)}</span> more</span>
+                        <span>Add <span className="font-semibold text-accent">{formatPrice(amountToFreeShip)}</span> more</span>
                       </div>
                       <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                         <div
@@ -329,19 +332,19 @@ export const Cart: React.FC = () => {
                     <div className="flex justify-between">
                       <span>Subtotal ({selectedCount} items)</span>
                       <span className="text-primary font-medium">
-                        ${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        {formatPrice(subtotal)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Shipping</span>
                       <span className="text-primary font-medium">
-                        {shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}
+                        {shipping === 0 ? 'Free' : formatPrice(shipping)}
                       </span>
                     </div>
                     <div className="border-t border-border-light pt-4 flex justify-between text-base font-semibold text-primary">
                       <span>Total</span>
                       <span>
-                        ${total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        {formatPrice(total)}
                       </span>
                     </div>
                   </div>

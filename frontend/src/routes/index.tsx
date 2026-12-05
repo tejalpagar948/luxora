@@ -1,5 +1,5 @@
-import React from 'react';
-import { createBrowserRouter, Outlet } from 'react-router-dom';
+import React, { useLayoutEffect } from 'react';
+import { createBrowserRouter, Outlet, ScrollRestoration, useLocation } from 'react-router-dom';
 import { Header } from '../components/layout/Header';
 import { Footer } from '../components/layout/Footer';
 import { AdminSidebar } from '../components/layout/AdminSidebar';
@@ -24,6 +24,28 @@ import { CreateProduct } from '../pages/admin/CreateProduct';
 import { EditProduct } from '../pages/admin/EditProduct';
 import { Orders } from '../pages/admin/Orders';
 
+// Disables the global smooth scroll for the page-change jump so ScrollRestoration
+// lands instantly; hash links (e.g. /#craft) keep the smooth animation.
+// Must render before <ScrollRestoration /> so its layout effect runs first.
+const InstantRouteScroll: React.FC = () => {
+  const location = useLocation();
+
+  useLayoutEffect(() => {
+    if (location.hash) return;
+    const html = document.documentElement;
+    html.style.scrollBehavior = 'auto';
+    const frame = requestAnimationFrame(() => {
+      html.style.scrollBehavior = '';
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      html.style.scrollBehavior = '';
+    };
+  }, [location]);
+
+  return null;
+};
+
 // Storefront Layout Wrapper
 const StorefrontLayout: React.FC = () => (
   <div className="flex flex-col min-h-screen bg-background text-primary">
@@ -32,6 +54,8 @@ const StorefrontLayout: React.FC = () => (
       <Outlet />
     </main>
     <Footer />
+    <InstantRouteScroll />
+    <ScrollRestoration />
   </div>
 );
 
@@ -45,6 +69,8 @@ const AdminLayout: React.FC = () => (
         <Outlet />
       </main>
     </div>
+    <InstantRouteScroll />
+    <ScrollRestoration />
   </div>
 );
 

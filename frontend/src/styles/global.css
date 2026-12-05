@@ -2,9 +2,9 @@
 @import "tailwindcss";
 @config "../../tailwind.config.ts";
 
-html {
+/* html {
   scroll-behavior: smooth;
-}
+} */
 
 /* Premium Transitions & Animations */
 @keyframes fadeIn {

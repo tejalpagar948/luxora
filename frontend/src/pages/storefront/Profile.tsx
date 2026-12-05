@@ -6,12 +6,14 @@ import { Button } from '../../components/ui/Button';
 import { useAuth } from '../../context/AuthContext';
 import { getUserOrders } from '../../../services/orderService';
 import { useWishlist } from '../../hooks/useWishlist';
+import { useCurrency } from '../../hooks/useCurrency';
 import { useCancelOrder } from '../../hooks/useCancelOrder';
 import { CancelOrderModal } from '../../components/order/CancelOrderModal';
 
 
 export const Profile: React.FC = () => {
   const { user, loading, logout } = useAuth();
+  const { formatPrice } = useCurrency();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'orders' | 'wishlist'>('orders');
   const { wishlist, removeFromWishlist } = useWishlist();
@@ -232,7 +234,7 @@ export const Profile: React.FC = () => {
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="text-base font-bold text-accent">${order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                              <span className="text-base font-bold text-accent">{formatPrice(order.totalAmount)}</span>
                             </div>
                           </div>
                         </Link>
@@ -261,7 +263,7 @@ export const Profile: React.FC = () => {
                               {product.title}
                             </Link>
                             <p className="text-[10px] text-neutral-400 capitalize font-medium">{product.category}</p>
-                            <p className="text-sm font-semibold text-accent mt-0.5">${product.price}</p>
+                            <p className="text-sm font-semibold text-accent mt-0.5">{formatPrice(product.price)}</p>
                           </div>
                           <div className="flex items-center gap-2">
                             <Link to={`/collections/${product._id}`}>
