@@ -4,6 +4,8 @@ const productModel = require("../models/product-model");
 const orderModel = require("../models/order-model");
 const { sendOrderConfirmationEmail } = require("../services/email-service");
 const { executeTransaction } = require("../utils/transaction");
+const { priceCheckoutItems } = require("../utils/orderPricing");
+const { verifyRazorpayPayment } = require("../services/payment-service");
 
 
 module.exports.getCart = async (req, res) => {
@@ -144,7 +146,8 @@ module.exports.deleteManyFromCart = async (req, res) => {
 };
 
 module.exports.checkoutCart = async (req, res) => {
-    const { items, totalAmount, paymentMethod, shippingAddress, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
+    // Client-sent totals and prices are ignored; everything is priced from the database.
+    const { items, paymentMethod, shippingAddress, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({
@@ -160,7 +163,40 @@ module.exports.checkoutCart = async (req, res) => {
         });
     }
 
+    const method = paymentMethod || "card";
+    const isCod = method === "cod";
+
+    if (!["card", "upi", "netbanking", "cod"].includes(method)) {
+        return res.status(400).json({
+            success: false,
+            message: "Invalid payment method"
+        });
+    }
+
     try {
+        const pricing = await priceCheckoutItems(items);
+
+        // Online payments: the order is marked Paid only after Razorpay confirms a captured
+        // payment for exactly the amount and currency computed from the database.
+        let verifiedPayment = null;
+        if (!isCod) {
+            if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+                throw { status: 400, message: "Payment details are required for online payments" };
+            }
+
+            const { order: razorpayOrder, payment } = await verifyRazorpayPayment({
+                orderId: razorpayOrderId,
+                paymentId: razorpayPaymentId,
+                signature: razorpaySignature,
+                userId: req.user._id,
+            });
+
+            if (razorpayOrder.currency !== pricing.currency || razorpayOrder.amount !== pricing.payableAmount) {
+                throw { status: 400, message: "Paid amount does not match the order total." };
+            }
+            verifiedPayment = payment;
+        }
+
         const result = await executeTransaction(async (session) => {
             const user = await userModel.findOne({ email: req.user.email }).session(session);
 
@@ -172,17 +208,25 @@ module.exports.checkoutCart = async (req, res) => {
                 throw { status: 403, message: "Administrators are not allowed to place orders." };
             }
 
-            const status = paymentMethod === "cod" ? "Pending" : "Paid & Processing";
-            const paymentStatus = paymentMethod === "cod" ? "Pending" : "Paid";
+            if (verifiedPayment) {
+                const alreadyUsed = await orderModel
+                    .findOne({ $or: [{ razorpayOrderId }, { razorpayPaymentId }] })
+                    .session(session);
+                if (alreadyUsed) {
+                    throw { status: 409, message: "This payment has already been used for an order." };
+                }
+            }
+
+            const status = isCod ? "Pending" : "Paid & Processing";
+            const paymentStatus = isCod ? "Pending" : "Paid";
 
             // Check latest stock in DB for all items first
-            for (const item of items) {
-                const productId = item.product._id || item.product;
-                const dbProduct = await productModel.findById(productId).session(session);
+            for (const { product, quantity } of pricing.lines) {
+                const dbProduct = await productModel.findById(product._id).session(session);
                 if (!dbProduct) {
-                    throw { status: 404, message: `Product '${item.product?.title || "Unknown"}' not found` };
+                    throw { status: 404, message: `Product '${product.title}' not found` };
                 }
-                if (item.quantity > dbProduct.stock) {
+                if (quantity > dbProduct.stock) {
                     throw {
                         status: 409,
                         message: `Item '${dbProduct.title}' is no longer available in the requested quantity. (Only ${dbProduct.stock} left in stock)`
@@ -191,11 +235,10 @@ module.exports.checkoutCart = async (req, res) => {
             }
 
             // Decrement stock for all items
-            for (const item of items) {
-                const productId = item.product._id || item.product;
+            for (const { product, quantity } of pricing.lines) {
                 await productModel.findByIdAndUpdate(
-                    productId,
-                    { $inc: { stock: -item.quantity } },
+                    product._id,
+                    { $inc: { stock: -quantity } },
                     { session }
                 );
             }
@@ -205,20 +248,22 @@ module.exports.checkoutCart = async (req, res) => {
                 [
                     {
                         user: user._id,
-                        items: items.map(item => ({
-                            product: item.product._id,
-                            title: item.product.title,
-                            price: item.product.price,
-                            quantity: item.quantity
+                        items: pricing.lines.map(({ product, quantity }) => ({
+                            product: product._id,
+                            title: product.title,
+                            price: product.price,
+                            quantity
                         })),
-                        totalAmount: Number(totalAmount),
-                        paymentMethod: paymentMethod || "card",
+                        totalAmount: pricing.totalAmount,
+                        paymentMethod: method,
                         shippingAddress,
                         status,
                         paymentStatus,
-                        razorpayOrderId: razorpayOrderId || null,
-                        razorpayPaymentId: razorpayPaymentId || null,
-                        razorpaySignature: razorpaySignature || null,
+                        razorpayOrderId: verifiedPayment ? razorpayOrderId : null,
+                        razorpayPaymentId: verifiedPayment ? razorpayPaymentId : null,
+                        razorpaySignature: verifiedPayment ? razorpaySignature : null,
+                        paymentAmount: verifiedPayment ? verifiedPayment.amount : null,
+                        paymentCurrency: verifiedPayment ? verifiedPayment.currency : null,
                         createdAt: new Date()
                     }
                 ],
@@ -227,8 +272,8 @@ module.exports.checkoutCart = async (req, res) => {
             const newOrder = newOrders[0];
 
             // Remove the checked out items from the cart
-            const checkedOutProductIds = items.map(
-                item => item.product._id.toString()
+            const checkedOutProductIds = pricing.lines.map(
+                ({ product }) => product._id.toString()
             );
 
             user.cart = user.cart.filter(

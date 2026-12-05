@@ -1,19 +1,14 @@
 import api from "./api";
 
 /**
- * Creates a Razorpay order on the backend
+ * Creates a Razorpay order on the backend.
+ * The backend computes the amount and currency (USD) from database prices.
  * @param {Object} params
- * @param {number} params.amount - Amount in paise (minimum 100 paise)
- * @param {string} [params.currency='INR'] - Currency code
- * @param {string} [params.receipt] - Optional receipt identifier
+ * @param {Array<{productId: string, quantity: number}>} params.items - Items being checked out
  * @returns {Promise} API response with { order_id, amount, currency }
  */
-export const createRazorpayOrder = async ({ amount, currency = "INR", receipt }) => {
-    return api.post("/api/create-order", {
-        amount,
-        currency,
-        receipt,
-    });
+export const createRazorpayOrder = async ({ items }) => {
+    return api.post("/api/create-order", { items });
 };
 
 /**

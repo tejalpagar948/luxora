@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Button } from './Button';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../hooks/useCurrency';
 import { toast } from 'react-hot-toast';
 import { createRazorpayOrder, verifyRazorpayPayment } from '../../../services/paymentService';
 
@@ -39,6 +40,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   onPaymentSuccess,
 }) => {
   const { user } = useAuth();
+  const { currencyInfo, formatPrice } = useCurrency();
   const [checkoutStep, setCheckoutStep] = useState<'shipping' | 'payment'>('shipping');
   const [method, setMethod] = useState<PaymentMethod>('card');
   const [loading, setLoading] = useState(false);
@@ -51,7 +53,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   const [shippingCity, setShippingCity] = useState('');
   const [shippingState, setShippingState] = useState('');
   const [shippingZip, setShippingZip] = useState('');
-  const [shippingCountry, setShippingCountry] = useState('USA');
+  const [shippingCountry, setShippingCountry] = useState(currencyInfo.countryName || 'India');
 
   const [formError, setFormError] = useState('');
 
@@ -139,28 +141,28 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
       }
 
       // STEP 1: BACKEND - Create Order
-      // Minimum amount: 100 paise
-      const amountInPaise = Math.max(100, Math.round(total * 100));
+      // The backend prices the items from the database and charges in USD.
       const orderRes = await createRazorpayOrder({
-        amount: amountInPaise,
-        currency: 'INR',
-        receipt: `rcpt_${Date.now()}`,
+        items: selectedItems.map((item) => ({
+          productId: item.product._id,
+          quantity: item.quantity,
+        })),
       });
 
       if (!orderRes.data?.success || !orderRes.data?.order_id) {
         throw new Error(orderRes.data?.message || 'Failed to initialize payment with Razorpay');
       }
 
-      const { order_id, amount, currency } = orderRes.data;
+      const { order_id, amount: orderAmount, currency: orderCurrency } = orderRes.data;
       const keyId = import.meta.env.VITE_RAZORPAY_KEY_ID || 'rzp_test_Tb8xXzTA9e42vY';
 
       // STEP 2: FRONTEND - Checkout Options
       const options = {
         key: keyId,
-        amount,
-        currency: currency || 'INR',
+        amount: orderAmount,
+        currency: orderCurrency,
         name: 'Luxora',
-        description: 'Order Checkout',
+        description: `Order Checkout (${formatPrice(total)})`,
         image: 'https://via.placeholder.com/128/141414/D4AF37?text=LUXORA',
         order_id,
         prefill: {
@@ -303,11 +305,11 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           {item.product.title}
                         </h4>
                         <span className="text-[10px] text-neutral-400 block mt-0.5">
-                          Qty: {item.quantity} × ${item.product.price}
+                          Qty: {item.quantity} × {formatPrice(item.product.price)}
                         </span>
                       </div>
                       <span className="text-xs font-semibold text-white">
-                        ${(item.product.price * item.quantity).toLocaleString()}
+                        {formatPrice(item.product.price * item.quantity)}
                       </span>
                     </div>
                   ))}
@@ -318,20 +320,20 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
               <div className="border-t border-neutral-800 pt-6 mt-6 space-y-3">
                 <div className="flex justify-between text-xs text-neutral-400">
                   <span>Subtotal</span>
-                  <span>${subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span>{formatPrice(subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-neutral-400">
                   <span>Shipping</span>
-                  <span>{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}</span>
+                  <span>{shipping === 0 ? 'Free' : formatPrice(shipping)}</span>
                 </div>
                 <div className="flex justify-between text-xs text-neutral-400">
                   <span>Luxury Tax (5%)</span>
-                  <span>${tax.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                  <span>{formatPrice(tax)}</span>
                 </div>
                 <div className="flex justify-between items-baseline border-t border-neutral-800 pt-4 mt-2">
                   <span className="text-sm font-semibold text-white">Total</span>
                   <span className="text-lg font-bold text-[#D4AF37]">
-                    ${total.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    {formatPrice(total)}
                   </span>
                 </div>
               </div>
@@ -614,7 +616,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       ) : method === 'cod' ? (
                         <span>Place Order (Cash on Delivery)</span>
                       ) : (
-                        <span>Pay ${total.toLocaleString(undefined, { minimumFractionDigits: 2 })} with Razorpay</span>
+                        <span>Pay {formatPrice(total)} with Razorpay</span>
                       )}
                     </Button>
                   </div>
