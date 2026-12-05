@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../hooks/useWishlist';
+import { useCurrency } from '../../hooks/useCurrency';
 import { toast } from 'react-hot-toast';
 
 export interface Product {
@@ -23,6 +24,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
+  const { formatPrice } = useCurrency();
   const [favLoading, setFavLoading] = useState(false);
 
   const isFavorite = wishlist.some((item) => item._id === product._id);
@@ -120,7 +122,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           {product.title}
         </Link>
         <span className="text-[13px] sm:text-[15px] font-semibold text-accent mt-0.5">
-          ${product.price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          {formatPrice(product.price)}
         </span>
       </div>
     </div>

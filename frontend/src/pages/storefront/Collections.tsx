@@ -4,6 +4,7 @@ import { ProductGrid } from '../../components/product/ProductGrid';
 import { Chip } from '../../components/ui/Chip';
 import { getProducts } from '../../../services/productService';
 import type { Product } from '../../components/product/ProductCard';
+import { useCurrency } from '../../hooks/useCurrency';
 
 const CATEGORIES = [
   { label: 'All', value: 'All' },
@@ -21,14 +22,6 @@ const SORT_OPTIONS = [
   { label: 'Featured', value: 'featured' },
   { label: 'Price: Low to High', value: 'price-asc' },
   { label: 'Price: High to Low', value: 'price-desc' },
-];
-
-const PRICE_OPTIONS = [
-  { label: 'All Prices', value: 'All' },
-  { label: 'Under $100', value: 'under-100' },
-  { label: '$100 - $200', value: '100-200' },
-  { label: '$200 - $300', value: '200-300' },
-  { label: '$300+', value: '300-plus' },
 ];
 
 const AVAILABILITY_OPTIONS = [
@@ -114,6 +107,7 @@ const DropdownChevron: React.FC<{ open: boolean }> = ({ open }) => (
 );
 
 export const Collections: React.FC = () => {
+  const { formatPrice } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -124,6 +118,17 @@ export const Collections: React.FC = () => {
   const [priceFilter, setPriceFilter] = useState('All');
   const [availabilityFilter, setAvailabilityFilter] = useState('All');
   const [sortBy, setSortBy] = useState('featured');
+
+  const priceOptions = useMemo(
+    () => [
+      { label: 'All Prices', value: 'All' },
+      { label: `Under ${formatPrice(100, { roundDecimals: true })}`, value: 'under-100' },
+      { label: `${formatPrice(100, { roundDecimals: true })} - ${formatPrice(200, { roundDecimals: true })}`, value: '100-200' },
+      { label: `${formatPrice(200, { roundDecimals: true })} - ${formatPrice(300, { roundDecimals: true })}`, value: '200-300' },
+      { label: `${formatPrice(300, { roundDecimals: true })}+`, value: '300-plus' },
+    ],
+    [formatPrice]
+  );
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -248,7 +253,7 @@ export const Collections: React.FC = () => {
                       Price
                     </div>
                     <div className="space-y-1.5">
-                      {PRICE_OPTIONS.map((opt) => (
+                      {priceOptions.map((opt) => (
                         <RadioOption
                           key={opt.value}
                           label={opt.label}

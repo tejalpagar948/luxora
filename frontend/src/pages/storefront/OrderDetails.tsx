@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { getUserOrderDetails } from '../../../services/orderService';
 import { useCancelOrder } from '../../hooks/useCancelOrder';
 import { CancelOrderModal } from '../../components/order/CancelOrderModal';
+import { useCurrency } from '../../hooks/useCurrency';
 
 
 interface ShippingAddress {
@@ -50,6 +51,7 @@ interface Order {
 
 export const OrderDetails: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
+  const { formatPrice } = useCurrency();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>('');
@@ -191,7 +193,7 @@ export const OrderDetails: React.FC = () => {
             </div>
             <div className="text-left md:text-right">
               <span className="text-xs uppercase tracking-widest text-neutral-400 block mb-1">Total Amount</span>
-              <span className="text-2xl font-bold text-accent font-display">${order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+              <span className="text-2xl font-bold text-accent font-display">{formatPrice(order.totalAmount)}</span>
             </div>
           </div>
 
@@ -295,14 +297,14 @@ export const OrderDetails: React.FC = () => {
                           <p className="text-[10px] text-neutral-400 capitalize font-medium mb-2">{productDetails.category}</p>
                         )}
                         <p className="text-xs text-neutral-400">
-                          Qty: {item.quantity} × ${item.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          Qty: {item.quantity} × {formatPrice(item.price)}
                         </p>
                       </div>
 
                       {/* Item Total */}
                       <div className="flex-shrink-0 text-right">
                         <span className="text-sm md:text-base font-bold text-primary font-body">
-                          ${itemTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                          {formatPrice(itemTotal)}
                         </span>
                       </div>
                     </div>
@@ -333,7 +335,7 @@ export const OrderDetails: React.FC = () => {
                   <div className="border-t border-border-light/60 pt-3 mt-4 space-y-2">
                     <div className="flex justify-between text-xs text-neutral-400">
                       <span>Subtotal</span>
-                      <span>${order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                      <span>{formatPrice(order.totalAmount)}</span>
                     </div>
                     <div className="flex justify-between text-xs text-neutral-400">
                       <span>Shipping</span>
@@ -341,7 +343,7 @@ export const OrderDetails: React.FC = () => {
                     </div>
                     <div className="flex justify-between text-base font-semibold text-primary pt-1.5 border-t border-dashed border-border-light/60">
                       <span>Total</span>
-                      <span className="text-accent font-display">${order.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
+                      <span className="text-accent font-display">{formatPrice(order.totalAmount)}</span>
                     </div>
                   </div>
 

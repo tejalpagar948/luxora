@@ -7,6 +7,7 @@ import { getSingleProduct } from '../../../services/productService';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../hooks/useWishlist';
+import { useCurrency } from '../../hooks/useCurrency';
 import { redirectToLogin } from '../../../utils/redirectToLogin';
 
 // const PRODUCTS_MAP: Record<string, {
@@ -90,6 +91,7 @@ export const ProductDetails: React.FC = () => {
   const cartQuantity = cartItem ? cartItem.quantity : 0;
   const { isAuthenticated, user } = useAuth();
   const { wishlist, addToWishlist, removeFromWishlist } = useWishlist();
+  const { formatPrice } = useCurrency();
 
   const [wishlistLoading, setWishlistLoading] = useState(false);
 
@@ -200,7 +202,7 @@ export const ProductDetails: React.FC = () => {
               )}
             </div>
             <span className="text-[22px] font-semibold text-primary mb-6">
-              ${productPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              {formatPrice(productPrice)}
             </span>
 
             <div className="border-t border-border-light pt-6">
